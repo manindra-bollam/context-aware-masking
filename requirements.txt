@@ -1,0 +1,8 @@
+transformers
+datasets
+seqeval
+torch
+flask
+scikit-learn
+matplotlib
+pandas

@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Context-Aware NER Masking - Interactive Tool</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --primary-light: #60a5fa;
+        --success: #10b981;
+        --bg: #f8fafc;
+        --bg-card: #ffffff;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+        --shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        --shadow-lg:
+          0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.04);
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        padding: 20px;
+        color: var(--text-primary);
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 30px;
+        color: white;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .subtitle {
+        font-size: 1.1rem;
+        opacity: 0.95;
+        font-weight: 300;
+        letter-spacing: 0.5px;
+      }
+
+      .card {
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: var(--shadow-lg);
+        margin-bottom: 25px;
+        animation: slideUp 0.5s ease;
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid var(--border);
+      }
+
+      .tab-button {
+        padding: 12px 24px;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: all 0.3s;
+        box-shadow: none;
+      }
+
+      .tab-button.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+
+      .tab-button:hover {
+        color: var(--primary);
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+      }
+
+      textarea {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        font-family: "Courier New", monospace;
+        font-size: 0.95rem;
+        resize: vertical;
+        min-height: 120px;
+        transition:
+          border-color 0.3s,
+          box-shadow 0.3s;
+        background: #fafafa;
+      }
+
+      textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        background: white;
+      }
+
+      /* File Upload */
+      .file-upload-area {
+        border: 2px dashed var(--primary);
+        border-radius: 8px;
+        padding: 40px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: rgba(37, 99, 235, 0.02);
+      }
+
+      .file-upload-area:hover {
+        background: rgba(37, 99, 235, 0.05);
+        border-color: var(--primary-dark);
+      }
+
+      .file-upload-area.drag-over {
+        background: rgba(37, 99, 235, 0.1);
+        border-color: var(--primary-dark);
+        transform: scale(1.02);
+      }
+
+      #fileInput {
+        display: none;
+      }
+
+      .file-name {
+        color: var(--success);
+        margin-top: 10px;
+        font-weight: 600;
+      }
+
+      /* Buttons */
+      button {
+        background: linear-gradient(
+          135deg,
+          var(--primary) 0%,
+          var(--primary-dark) 100%
+        );
+        color: white;
+        border: none;
+        padding: 12px 32px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        letter-spacing: 0.5px;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin-bottom: 15px;
+        color: var(--text-primary);
+        border-bottom: 3px solid var(--primary);
+        padding-bottom: 10px;
+        display: inline-block;
+      }
+
+      .output-section {
+        position: relative;
+      }
+
+      /* Highlighted text display */
+      .highlighted-text {
+        background: #f1f5f9;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+        font-family: "Courier New", monospace;
+        font-size: 0.95rem;
+        line-height: 1.8;
+        min-height: 100px;
+        color: var(--text-primary);
+        border-left: 4px solid var(--success);
+        word-wrap: break-word;
+        white-space: pre-wrap;
+      }
+
+      .highlight {
+        padding: 2px 4px;
+        border-radius: 3px;
+        font-weight: bold;
+        color: white !important;
+        cursor: help;
+      }
+
+      /* Entity Legend */
+      .entity-legend {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 20px 0;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 8px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+      }
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+
+      /* Predictions Table */
+      .predictions-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        font-size: 0.9rem;
+      }
+
+      .predictions-table th {
+        background: var(--primary);
+        color: white;
+        padding: 10px;
+        text-align: left;
+      }
+
+      .predictions-table td {
+        padding: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .predictions-table tr:hover {
+        background: #f8fafc;
+      }
+
+      .confidence {
+        display: inline-block;
+        background: var(--primary);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      /* Batch Results */
+      .batch-results {
+        margin-top: 20px;
+      }
+
+      .batch-item {
+        background: #f8fafc;
+        border-left: 4px solid var(--primary);
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 6px;
+      }
+
+      .batch-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        font-weight: 600;
+      }
+
+      .batch-item-line {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+      }
+
+      .entities-count {
+        background: var(--primary);
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+      }
+
+      /* Progress Bar */
+      .progress-container {
+        margin: 20px 0;
+        display: none;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: var(--border);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          var(--primary) 0%,
+          var(--primary-light) 100%
+        );
+        width: 0%;
+        transition: width 0.3s ease;
+      }
+
+      .progress-text {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin-top: 5px;
+      }
+
+      .info-box {
+        background: linear-gradient(
+          135deg,
+          rgba(37, 99, 235, 0.05) 0%,
+          rgba(118, 75, 162, 0.05) 100%
+        );
+        border-left: 4px solid var(--primary);
+        padding: 15px 20px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        color: var(--text-secondary);
+        padding: 40px 20px;
+        font-style: italic;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        h1 {
+          font-size: 2rem;
+        }
+
+        .card {
+          padding: 20px;
+        }
+
+        textarea {
+          min-height: 100px;
+          padding: 12px;
+        }
+
+        button {
+          width: 100%;
+          padding: 14px;
+        }
+
+        .tabs {
+          flex-wrap: wrap;
+        }
+
+        .entity-legend {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .predictions-table {
+          font-size: 0.8rem;
+        }
+
+        .highlighted-text {
+          font-size: 0.85rem;
+          padding: 15px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 12px;
+        }
+
+        h1 {
+          font-size: 1.7rem;
+        }
+
+        .card {
+          padding: 16px;
+          margin-bottom: 16px;
+        }
+
+        h2 {
+          font-size: 1.2rem;
+        }
+
+        textarea {
+          min-height: 80px;
+          padding: 10px;
+          font-size: 16px;
+        }
+
+        .button-group {
+          flex-direction: column;
+        }
+
+        button {
+          width: 100%;
+        }
+
+        .entity-legend {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Animations */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .output-section {
+        animation: fadeIn 0.3s ease;
+      }
+
+      .batch-item {
+        animation: slideUp 0.3s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🔐 Context-Aware NER Masking</h1>
+        <p class="subtitle">
+          Intelligent Privacy Protection with Deep Learning
+        </p>
+      </header>
+
+      <div class="card">
+        <div class="info-box">
+          💡 <strong>How it works:</strong> Our neural network model identifies
+          sensitive information (emails, URLs, IDs) and highlights them with
+          color-coded labels. You can process text individually or upload a
+          batch file for multiple texts.
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-button active" data-tab="single">
+            📝 Single Text
+          </button>
+          <button class="tab-button" data-tab="batch">📁 Batch File</button>
+        </div>
+
+        <!-- Entity Legend -->
+        <div class="entity-legend">
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #ff6b6b"></div>
+            <span>Email</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #4ecdc4"></div>
+            <span>URL</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #45b7d1"></div>
+            <span>UID</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #ffa07a"></div>
+            <span>Phone</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #98d8c8"></div>
+            <span>Name</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background-color: #f7dc6f"></div>
+            <span>Address</span>
+          </div>
+        </div>
+
+        <!-- Single Text Tab -->
+        <div id="single" class="tab-content active">
+          <form id="singleForm">
+            <div class="form-group">
+              <label for="textInput">Enter Your Text</label>
+              <textarea
+                name="text"
+                id="textInput"
+                placeholder="Paste your text here..."
+              >
+Technical support is available via UID: 8829-X or help.desk@corp.net. Visit our portal at https://user-profile.com/john_doe.</textarea
+              >
+            </div>
+            <div class="button-group">
+              <button type="submit">🚀 Process Text</button>
+              <button type="reset">🔄 Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Batch File Tab -->
+        <div id="batch" class="tab-content">
+          <div class="form-group">
+            <label>Upload Text File (.txt)</label>
+            <div class="file-upload-area" id="uploadArea">
+              <p style="font-size: 1.2rem; margin-bottom: 10px">
+                📂 Drag & Drop or Click to Upload
+              </p>
+              <p style="font-size: 0.9rem; color: var(--text-secondary)">
+                Select a .txt file with one text per line for batch processing
+              </p>
+              <input type="file" id="fileInput" accept=".txt" />
+              <div id="fileName" class="file-name"></div>
+            </div>
+          </div>
+          <div class="progress-container" id="progressContainer">
+            <p style="margin-bottom: 10px; font-weight: 600">Processing...</p>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">0%</div>
+          </div>
+          <button id="uploadBtn" style="display: none">
+            ⬆️ Upload & Process
+          </button>
+        </div>
+      </div>
+
+      <!-- Results Section -->
+      <div class="card output-section" id="resultsCard" style="display: none">
+        <h2>🎯 Results</h2>
+
+        <!-- Single Text Results -->
+        <div id="singleResults" style="display: none">
+          <h3
+            style="
+              margin: 20px 0 15px;
+              font-size: 1.2rem;
+              color: var(--text-primary);
+            "
+          >
+            Highlighted Text
+          </h3>
+          <div class="highlighted-text" id="highlightedOutput">
+            Results will appear here...
+          </div>
+
+          <h3
+            style="
+              margin: 20px 0 15px;
+              font-size: 1.2rem;
+              color: var(--text-primary);
+            "
+          >
+            Masked Text
+          </h3>
+          <pre
+            style="
+              background: #f1f5f9;
+              border: 2px solid var(--border);
+              border-radius: 8px;
+              padding: 15px;
+              overflow-x: auto;
+            "
+            id="maskedOutput"
+          ></pre>
+
+          <h3
+            style="
+              margin: 20px 0 15px;
+              font-size: 1.2rem;
+              color: var(--text-primary);
+            "
+          >
+            Detected Entities
+          </h3>
+          <div id="entitiesContainer">
+            <table class="predictions-table">
+              <thead>
+                <tr>
+                  <th>Text</th>
+                  <th>Type</th>
+                  <th>Position</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="predictionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Batch Results -->
+        <div id="batchResults" style="display: none">
+          <div class="batch-results" id="batchResultsContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Tab switching
+      document.querySelectorAll(".tab-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const tab = button.dataset.tab;
+
+          // Update buttons
+          document.querySelectorAll(".tab-button").forEach((btn) => {
+            btn.classList.remove("active");
+          });
+          button.classList.add("active");
+
+          // Update content
+          document.querySelectorAll(".tab-content").forEach((content) => {
+            content.classList.remove("active");
+          });
+          document.getElementById(tab).classList.add("active");
+
+          // Hide results if switching tabs
+          if (tab === "batch") {
+            document.getElementById("singleResults").style.display = "none";
+          } else {
+            document.getElementById("batchResults").style.display = "none";
+          }
+        });
+      });
+
+      // File upload handling
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const fileNameDisplay = document.getElementById("fileName");
+      const uploadBtn = document.getElementById("uploadBtn");
+
+      uploadArea.addEventListener("click", () => fileInput.click());
+
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("drag-over");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("drag-over");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("drag-over");
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].name.endsWith(".txt")) {
+          fileInput.files = files;
+          handleFileSelect(files[0]);
+        } else {
+          fileNameDisplay.textContent = "❌ Please drop a .txt file";
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFileSelect(e.target.files[0]);
+        }
+      });
+
+      function handleFileSelect(file) {
+        fileNameDisplay.textContent = `✅ ${file.name} selected`;
+        uploadBtn.style.display = "inline-block";
+      }
+
+      uploadBtn.addEventListener("click", async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = "⏳ Processing...";
+
+        const progressContainer = document.getElementById("progressContainer");
+        progressContainer.style.display = "block";
+
+        try {
+          const response = await fetch("/batch-upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.error) {
+            alert(`Error: ${data.error}`);
+            return;
+          }
+
+          // Display results
+          document.getElementById("resultsCard").style.display = "block";
+          document.getElementById("singleResults").style.display = "none";
+          document.getElementById("batchResults").style.display = "block";
+
+          const batchContainer = document.getElementById(
+            "batchResultsContainer",
+          );
+          batchContainer.innerHTML = "";
+
+          data.results.forEach((result, idx) => {
+            const progress = ((idx + 1) / data.results.length) * 100;
+            document.getElementById("progressFill").style.width =
+              progress + "%";
+            document.getElementById("progressText").textContent =
+              Math.round(progress) + "%";
+
+            const itemHtml = `
+              <div class="batch-item">
+                <div class="batch-item-header">
+                  <span class="batch-item-line">Line ${result.line_number}</span>
+                  <span class="entities-count">${result.entities_found} entities</span>
+                </div>
+                <div style="background: white; padding: 12px; border-radius: 6px; margin-bottom: 10px; font-family: monospace; font-size: 0.9rem; word-wrap: break-word;">
+                  ${result.highlighted}
+                </div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                  <strong>Masked:</strong> ${result.masked}
+                </div>
+              </div>
+            `;
+            batchContainer.innerHTML += itemHtml;
+          });
+
+          setTimeout(() => {
+            progressContainer.style.display = "none";
+          }, 1000);
+        } catch (error) {
+          alert(`Error: ${error.message}`);
+        } finally {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = "⬆️ Upload & Process";
+        }
+      });
+
+      // Single text processing
+      document
+        .getElementById("singleForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const text = document.getElementById("textInput").value;
+          const btn = document.querySelector(
+            '#singleForm button[type="submit"]',
+          );
+
+          btn.disabled = true;
+          btn.textContent = "⏳ Processing...";
+
+          try {
+            const formData = new FormData();
+            formData.append("text", text);
+
+            const response = await fetch("/mask", {
+              method: "POST",
+              body: formData,
+            });
+
+            const data = await response.json();
+
+            // Display results
+            document.getElementById("resultsCard").style.display = "block";
+            document.getElementById("singleResults").style.display = "block";
+            document.getElementById("batchResults").style.display = "none";
+
+            document.getElementById("highlightedOutput").innerHTML =
+              data.highlighted;
+            document.getElementById("maskedOutput").textContent = data.masked;
+
+            // Display predictions table
+            const tbody = document.getElementById("predictionsBody");
+            tbody.innerHTML = "";
+
+            if (data.entities && data.entities.length > 0) {
+              data.entities.forEach((entity) => {
+                const row = `
+                <tr>
+                  <td><strong>${text.substring(entity.start, entity.end)}</strong></td>
+                  <td>${entity.type}</td>
+                  <td>${entity.start}-${entity.end}</td>
+                  <td><span class="confidence">${(entity.score * 100).toFixed(1)}%</span></td>
+                </tr>
+              `;
+                tbody.innerHTML += row;
+              });
+            } else {
+              tbody.innerHTML =
+                '<tr><td colspan="4" style="text-align: center;">No entities detected</td></tr>';
+            }
+          } catch (error) {
+            alert(`Error: ${error.message}`);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "🚀 Process Text";
+          }
+        });
+    </script>
+  </body>
+</html>
