@@ -1,5 +1,7 @@
 # Context-Aware NER & Sensitivity Masking
 
+![Demo GIF](./demo.gif)
+
 Fine-tune a DistilBERT transformer for Named Entity Recognition (NER) using BIO tagging to identify and mask sensitive information.
 
 ## Quick Start
